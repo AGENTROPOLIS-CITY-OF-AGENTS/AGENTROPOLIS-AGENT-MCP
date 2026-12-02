@@ -4,7 +4,7 @@ Candidate: `main` at `254e2ed593e5e251533ff1f9a9f422b302223285` (`feat: expose A
 
 Live Worker: `https://agentropolis-agent-mcp.chaoswired.workers.dev`.
 
-This packet is an investigation and a local document. It does not deploy, dispatch a workflow, change secrets, merge, or push.
+This packet is an investigation and a draft record. It does not deploy, dispatch a workflow, change secrets, or merge.
 
 Evidence labels: **OBSERVED** (command or file output captured here), **INFERRED** (follows from that evidence), **UNKNOWN** (not available).
 
@@ -54,7 +54,7 @@ Names only. No values were read or printed.
 
 | Name | Referenced as | Required for this prod job | Status |
 | --- | --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | `${{ secrets.CLOUDFLARE_API_TOKEN }}` | Yes. The job exits 2 when it is empty. Wrangler uses it for remote D1 migrations and `wrangler deploy`. | **INFERRED** empty in the job on the inspected runs. Presence in GitHub settings is **UNKNOWN**. |
+| `CLOUDFLARE_API_TOKEN` | `${{ secrets.CLOUDFLARE_API_TOKEN }}` | Yes. The job exits 2 when it is empty. Wrangler uses it for remote D1 migrations and `wrangler deploy`. | The credential step failed on all 18 runs (**VERIFIED**). Whether this name was the empty one is **UNKNOWN**. Presence in GitHub settings is **UNKNOWN**. |
 | `CLOUDFLARE_ACCOUNT_ID` | `${{ secrets.CLOUDFLARE_ACCOUNT_ID }}` | Yes. Same exit-2 check, after the API token check. | **UNKNOWN** whether this one was empty. The script returns on the first miss, and the log line that names the variable is gone. |
 | `JSPACE_BASE_URL` | hardcoded `env` | Yes for the post-deploy fetches. Not a secret. | **OBSERVED** set in the workflow file. |
 | `MCP_API_TOKEN` | Worker secret. Not referenced by this workflow. `src/execution-beta-index.js` requires it for operator routes. | Not required for the GitHub Actions deploy job. Required for operator routes on the Worker. | **UNKNOWN** whether the live Worker has it. This packet did not call operator routes and did not run `wrangler secret`. |
@@ -108,7 +108,7 @@ Log bodies are gone:
 failed to get run log: HTTP 410: Server Error (https://api.github.com/repos/AGENTROPOLIS-CITY-OF-AGENTS/AGENTROPOLIS-AGENT-MCP/actions/runs/32556451683/logs)
 ```
 
-**UNKNOWN:** which of the two secrets the echo named. **INFERRED:** at least `CLOUDFLARE_API_TOKEN` was empty if the script took its first branch; if the token was present, `CLOUDFLARE_ACCOUNT_ID` was empty. Settings visibility is denied, so a secret can exist in the UI and still be invisible to this token.
+**UNKNOWN:** which of `CLOUDFLARE_API_TOKEN` or `CLOUDFLARE_ACCOUNT_ID` was empty. The run logs return HTTP 410, so the echo line that names the variable is gone. Settings visibility is denied, so a secret can exist in the UI and still be invisible to this token.
 
 A Node.js 20 deprecation warning for `actions/checkout@v4` and `actions/setup-node@v4` was also annotated. It is a warning. The failing annotation is exit code 2.
 
@@ -116,7 +116,7 @@ A Node.js 20 deprecation warning for `actions/checkout@v4` and `actions/setup-no
 
 Two separate facts.
 
-1. The last attempt failed closed (**OBSERVED**). Workflow id `335226393` has `total_count: 18`. All 18 runs are `event: push`, `conclusion: failure`. Newest: `2026-08-22T06:14:35Z`, SHA `e77a2c68221bf4ca4f8729d48f82ab6cbe1b951c`, run `32556451683`, deployment `6033935287`, status `failure`. Oldest: `2026-08-15T20:54:06Z`, SHA `995ddea65a51`, run `31907944584`. `workflow_dispatch` run list is empty. No run reached `Deploy Worker` on the two jobs inspected at step level. **INFERRED** for the other 16: same conclusion and the same short runtime, same gate.
+1. The last attempt failed closed (**VERIFIED**). Workflow id `335226393` has `total_count: 18`. All 18 runs are `event: push`, `conclusion: failure`. Newest: `2026-08-22T06:14:35Z`, SHA `e77a2c68221bf4ca4f8729d48f82ab6cbe1b951c`, run `32556451683`, deployment `6033935287`, status `failure`. Oldest: `2026-08-15T20:54:06Z`, SHA `995ddea65a51`, run `31907944584`. `workflow_dispatch` run list is empty. Sr. Engineer · ML SYSTEMS EVIDENCE REVIEW, on 2026-12-01, verified through the Actions API that all 18 `cloudflare-deploy.yml` runs failed only at `Require sealed deployment credentials`, with `Deploy Worker` skipped each time. Runs 2 through 17 were previously labeled **INFERRED** from the two endpoint jobs. That claim is now **VERIFIED** on the Sr. Engineer Actions API check. Which secret was empty stays **UNKNOWN**, because the logs return HTTP 410.
 
 2. Later `main` commits did not start the workflow (**OBSERVED**). `git log e77a2c6822..254e2ed593` is four commits, and none of them touch the path filter:
 
@@ -189,7 +189,7 @@ These steps were not run.
 2. Leave D1 in place. Migrations are forward-only (`docs/CLOUDFLARE_DEPLOYMENT.md`, `docs/JSPACE_PRODUCTION_BETA_RUNBOOK.md`). Latest migration commit is `c572a0289c03ef9bafea91872db62e73dfb601eb` (`migrations/0003` era, 2026-08-21), which is an ancestor of `e77a2c` and of HEAD. HEAD adds no migration. A script rollback must not drop receipt or projection tables.
 3. If a JSpace projection pointer was moved, the runbook rollback is operator-only: read `GET /api/jspace/projection/history`, then `POST /api/jspace/projection/activate` for a prior validated revision. That changes `jspace_projection_state.active_revision` only. This packet did not call those routes.
 4. `git revert` of `254e2ed593` does not change the live Worker.
-5. This readiness commit is local until a later approval pushes it. Undo, while it is unpushed: `git switch main && git branch -D cursor/deploy-readiness-254e2ed-d57f`.
+5. This branch is the draft record. Closing the draft pull request leaves the commits on the branch. Do not force-push, and do not delete the remote branch from this packet. The Worker is unchanged by this document.
 
 ## Post-deploy verification
 
@@ -214,6 +214,16 @@ Run on 2026-12-01, Node `v22.23.4`, npm `10.9.9`, from a clean `main` worktree a
 | `npm run validate` | 0. "Deployment validation passed: 35 required files…" and "Pre-CANARY validation passed…" |
 | `npm run deploy:dry` | 0. Wrangler `4.114.0` printed `--dry-run: exiting now.` Upload size 138.81 KiB. No deploy. |
 
+Repeated on 2026-12-02 UTC, same baseline tree, before the review-note commit. Node `v22.23.4`.
+
+| Command | Exit |
+| --- | --- |
+| `npm test` | 0. 110 pass, 0 fail, 0 skipped, `duration_ms` 366.035551 |
+| `npm run validate` | 0. "Deployment validation passed: 35 required files…" and "Pre-CANARY validation passed…" |
+| `npm run deploy:dry` | 0. Wrangler `4.114.0` printed `--dry-run: exiting now.` Upload size 138.81 KiB. No deploy. |
+
+Sr. Engineer · ML SYSTEMS EVIDENCE REVIEW reproduced the same three commands at base `254e2ed593e5e251533ff1f9a9f422b302223285` on 2026-12-01: 110/110, validate, and `deploy:dry`. Advisory PASS. Not deploy approval.
+
 Historical CI used as evidence, not started by this packet:
 
 - Candidate push validation, success: https://github.com/AGENTROPOLIS-CITY-OF-AGENTS/AGENTROPOLIS-AGENT-MCP/actions/runs/38594779793 (`254e2ed593`, `cloudflare-ci.yml`)
@@ -225,6 +235,26 @@ Historical CI used as evidence, not started by this packet:
 
 `package.json` has no `license` field. There is no `LICENSE` file. `NOTICE.md` says source follows the repository license unless another file says otherwise, and attributes Wired Chaos / AGENTROPOLIS. `package-lock.json` lists no npm dependencies. Wrangler is not vendored; CI and the dry-run fetch `wrangler@4.114.0` with `npx --yes`.
 
-## Hold
+## Receipt item 8 — Token cost
 
-Remote writes were held before any push or pull request. No branch was pushed. No PR was opened. PR #99's branch was not touched. Secret values were not read, set, or printed.
+**UNKNOWN.** This packet has no measured input, inference, or output token count.
+
+## Receipt item 10 — Recommendation
+
+Overall: **WATCH**. Production dispatch stays blocked until NEURO restores `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` on the `production` environment and a reviewer gives deploy approval. An advisory PASS is not that approval.
+
+PR #99: **IGNORE** as a ship path for market tools. The open pull request is a proposed-capability document. It does not register a Worker tool. Its branch was not modified.
+
+## Receipt item 11 — Independent reviewer and evidence status
+
+Sr. Engineer · ML SYSTEMS EVIDENCE REVIEW reviewed this packet on 2026-12-01 and gave an advisory **PASS**. That review is not deploy approval.
+
+The review reproduced `npm test` (110/110), `npm run validate`, and `npm run deploy:dry` at base `254e2ed593e5e251533ff1f9a9f422b302223285`.
+
+The review verified through the Actions API that all 18 `cloudflare-deploy.yml` runs failed only at `Require sealed deployment credentials`, with `Deploy Worker` skipped each time. Runs 2 through 17 are **VERIFIED** on that check. Which secret was empty stays **UNKNOWN**, because the logs return HTTP 410.
+
+NEURO approved publishing this draft on 2026-12-01 at 5:25 PM PT. The recorded choice was "Both of those sets", which covers this deploy-readiness doc. That approval opens the draft. It does not deploy.
+
+## Publication
+
+The Dec 1 write hold was lifted for this draft. Secret values were not read, set, or printed. PR #99's branch was not touched.
