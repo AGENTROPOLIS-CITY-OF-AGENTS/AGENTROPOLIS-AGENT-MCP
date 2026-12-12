@@ -6,6 +6,8 @@ export const MARKET_EVIDENCE_SCHEMA = "agentropolis.market-evidence.v1";
 export const MARKET_CAPABILITY_VERSION = "0.1.0";
 export const MAX_BARS = 1000;
 export const MIN_BARS = 2;
+export const MAX_PRICE = 1e15;
+const ISO_8601 = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
 
 const ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -103,7 +105,7 @@ function isFiniteNumber(value) {
 
 function barTime(t) {
   if (typeof t === "number") return Number.isFinite(t) ? t : NaN;
-  if (typeof t === "string" && t.length <= 40) return Date.parse(t);
+  if (typeof t === "string" && t.length <= 40 && ISO_8601.test(t)) return Date.parse(t);
   return NaN;
 }
 
@@ -115,8 +117,11 @@ function validateCandles(candles) {
     const bar = candles[i];
     if (!bar || typeof bar !== "object" || Array.isArray(bar)) return `candles[${i}] must be an object`;
     for (const key of Object.keys(bar)) if (!["t", "o", "h", "l", "c", "v"].includes(key)) return `candles[${i}] has unexpected field: ${key}`;
-    for (const key of ["o", "h", "l", "c"]) if (!isFiniteNumber(bar[key])) return `candles[${i}].${key} must be a finite number`;
-    if (bar.v !== undefined && (!isFiniteNumber(bar.v) || bar.v < 0)) return `candles[${i}].v must be a non-negative finite number`;
+    for (const key of ["o", "h", "l", "c"]) {
+      if (!isFiniteNumber(bar[key])) return `candles[${i}].${key} must be a finite number`;
+      if (bar[key] <= 0 || bar[key] > MAX_PRICE) return `candles[${i}].${key} must be above 0 and at most ${MAX_PRICE}`;
+    }
+    if (bar.v !== undefined && (!isFiniteNumber(bar.v) || bar.v < 0 || bar.v > MAX_PRICE)) return `candles[${i}].v must be a non-negative finite number up to ${MAX_PRICE}`;
     if (bar.h < Math.max(bar.o, bar.c, bar.l) || bar.l > Math.min(bar.o, bar.c, bar.h)) return `candles[${i}] high/low do not bound open/close`;
     const time = barTime(bar.t);
     if (!Number.isFinite(time)) return `candles[${i}].t must be an ISO-8601 time or epoch milliseconds`;
@@ -162,10 +167,10 @@ export function validateMarketArguments(tool, args) {
   return null;
 }
 
-function round(value, digits = 10) {
+// Round to significant figures so micro-priced instruments keep their precision.
+function round(value, significant = 12) {
   if (value === null || !Number.isFinite(value)) return null;
-  const factor = 10 ** digits;
-  return Math.round(value * factor) / factor;
+  return Number(value.toPrecision(significant));
 }
 
 export function simpleMovingAverage(values, period) {
@@ -300,19 +305,20 @@ export function runMarketTool(name, args) {
     const latestRsi = rsi[rsi.length - 1];
     return evidence(name, args, {
       period,
-      rsi: { latest: round(latestRsi, 6), zone: latestRsi === null ? null : latestRsi >= 70 ? "overbought" : latestRsi <= 30 ? "oversold" : "neutral", method: "Wilder smoothing" },
-      rateOfChangePct: { latest: round(roc[roc.length - 1], 6) },
-      series: candles.map((bar, i) => ({ t: bar.t, rsi: round(rsi[i], 6), rocPct: round(roc[i], 6) }))
+      rsi: { latest: round(latestRsi, 8), zone: latestRsi === null ? null : latestRsi >= 70 ? "overbought" : latestRsi <= 30 ? "oversold" : "neutral", method: "Wilder smoothing" },
+      rateOfChangePct: { latest: round(roc[roc.length - 1]) },
+      series: candles.map((bar, i) => ({ t: bar.t, rsi: round(rsi[i], 8), rocPct: round(roc[i]) }))
     });
   }
 
   if (name === "market.heikin_ashi.transform") {
-    const bars = heikinAshi(candles).map((bar) => ({ t: bar.t, o: round(bar.o), h: round(bar.h), l: round(bar.l), c: round(bar.c) }));
-    const last = bars[bars.length - 1];
+    const raw = heikinAshi(candles);
+    const bars = raw.map((bar) => ({ t: bar.t, o: round(bar.o), h: round(bar.h), l: round(bar.l), c: round(bar.c) }));
+    const last = raw[raw.length - 1];
     let streak = 0;
     const direction = last.c > last.o ? "up" : last.c < last.o ? "down" : "flat";
-    for (let i = bars.length - 1; i >= 0; i -= 1) {
-      const d = bars[i].c > bars[i].o ? "up" : bars[i].c < bars[i].o ? "down" : "flat";
+    for (let i = raw.length - 1; i >= 0; i -= 1) {
+      const d = raw[i].c > raw[i].o ? "up" : raw[i].c < raw[i].o ? "down" : "flat";
       if (d !== direction) break;
       streak += 1;
     }

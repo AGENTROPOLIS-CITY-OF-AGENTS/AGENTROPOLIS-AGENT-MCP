@@ -20,7 +20,7 @@ const bars = (closes) => closes.map((c, i) => ({
   t: Date.UTC(2026, 0, 1) + i * 86_400_000,
   o: i === 0 ? c : closes[i - 1],
   h: Math.max(c, i === 0 ? c : closes[i - 1]) + 1,
-  l: Math.min(c, i === 0 ? c : closes[i - 1]) - 1,
+  l: Math.min(c, i === 0 ? c : closes[i - 1]) * 0.9,
   c,
   v: 100
 }));
@@ -100,6 +100,15 @@ test('every tool returns non-executable MarketEvidence', () => {
   }
 });
 
+test('keeps precision for micro-priced instruments', () => {
+  const tiny = [3e-11, 3.1e-11, 3.3e-11, 3.2e-11, 3.4e-11].map((c, i) => ({ t: i + 1, o: c, h: c * 1.01, l: c * 0.99, c: c * 1.001 }));
+  const ha = runMarketTool('market.heikin_ashi.transform', { candles: tiny });
+  assert.ok(ha.observation.bars.every((b) => b.c > 0));
+  assert.notEqual(ha.observation.latestDirection, 'flat');
+  const ma = runMarketTool('market.ma.compute', { candles: tiny, period: 2 });
+  assert.ok(Math.abs(ma.observation.latest - (3.2e-11 * 1.001 + 3.4e-11 * 1.001) / 2) < 1e-22);
+});
+
 test('rejects malformed or oversized input', () => {
   const ma = tool('market.ma.compute');
   const ok = bars([1, 2, 3, 4, 5]);
@@ -108,9 +117,14 @@ test('rejects malformed or oversized input', () => {
   assert.match(validateMarketArguments(ma, { candles: [ok[0]] }), /2 to 1000/);
   assert.match(validateMarketArguments(ma, { candles: bars(Array.from({ length: 1001 }, (_, i) => i + 1)) }), /2 to 1000/);
   assert.match(validateMarketArguments(ma, { candles: [ok[1], ok[0]] }), /increasing time/);
-  assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], h: 0 }, ok[1]] }), /high\/low/);
+  assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], h: ok[0].c - 0.5 }, ok[1]] }), /high\/low/);
   assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], c: Number.NaN }, ok[1]] }), /finite/);
   assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], x: 1 }, ok[1]] }), /unexpected field/);
+  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: 0, h: 1, l: 0, c: 1 }, ok[1]] }), /above 0/);
+  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: -5, h: -4, l: -6, c: -5 }, ok[1]] }), /above 0/);
+  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: 1e300, h: 1e300, l: 1e300, c: 1e300 }, ok[1]] }), /at most/);
+  assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], t: 'Jan 1 2024' }, ok[1]] }), /ISO-8601/);
+  assert.equal(validateMarketArguments(ma, { candles: [{ ...ok[0], t: '2025-12-31T00:00:00Z' }, { ...ok[1], t: '2026-01-01' }, { ...ok[2], t: '2026-01-02T00:00:00.000+00:00' }], period: 2 }), null);
   assert.match(validateMarketArguments(ma, { candles: ok, period: 6 }), /cannot exceed/);
   assert.match(validateMarketArguments(ma, { candles: ok, kind: 'wma' }), /sma or ema/);
   assert.match(validateMarketArguments(tool('market.momentum.compute'), { candles: ok, period: 5 }), /more bars/);

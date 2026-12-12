@@ -11,7 +11,7 @@ Four capabilities from the proposed `market.*` family (see PR #99) are live on `
 
 Rules every tool follows:
 
-- Input is caller-supplied OHLCV bars only (2 to 1,000, strictly increasing time, high/low must bound open/close). The server fetches no market data and calls no venue.
+- Input is caller-supplied OHLCV bars only: 2 to 1,000 bars, strictly increasing time (ISO-8601 or epoch milliseconds), prices above 0 and at most 1e15, high/low must bound open/close. The server fetches no market data and calls no venue.
 - Output is `agentropolis.market-evidence.v1`: capability id/version/classification, input summary, observation, provenance (`fetchedByServer: false`), freshness, `authority: READ_ONLY`, `executable: false`.
 - No tool returns an order, side or quantity. Execution stays a separate adapter class behind policy, approval, simulation and receipts.
 - Every call writes the usual hashed execution receipt.
