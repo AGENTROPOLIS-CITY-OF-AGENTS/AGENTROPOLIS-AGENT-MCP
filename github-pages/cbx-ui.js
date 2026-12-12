@@ -15,6 +15,13 @@
       b.innerHTML = '<span class="red">PRE-LAUNCH</span><span>READ ONLY</span><span>DRY_RUN</span><span>RECEIPT YOU CAN VERIFY</span>';
       hero.appendChild(b);
     }
+    const card = document.getElementById('structureCard');
+    if (card) {
+      card.setAttribute('role','button'); card.setAttribute('tabindex','0'); card.setAttribute('aria-expanded','false');
+      const toggle = () => { const open = card.classList.toggle('cbx-open'); card.setAttribute('aria-expanded', String(open)); };
+      card.addEventListener('click', toggle);
+      card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+    }
     document.addEventListener('pointerdown', (e) => {
       const el = e.target.closest('button,a.glass-button,a.button,.tab');
       if (!el) return;
