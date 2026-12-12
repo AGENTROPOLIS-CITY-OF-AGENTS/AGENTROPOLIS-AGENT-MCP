@@ -1,0 +1,50 @@
+/* CBX / HERMES CITY canon overlay: obsidian, cyan, red. Green money accent only, unused here. */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap');
+:root{--obsidian:#080B10;--cyan:#00E5FF;--red:#FF2638;--ink:#EAFBFF;--muted:#9FB6C4;--line:rgba(0,229,255,.35)}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden;background:#000;color:var(--ink);font-family:Rajdhani,system-ui,sans-serif}
+body{padding-bottom:150px}
+h1,h2,h3,.brand strong{font-family:Orbitron,Rajdhani,sans-serif;letter-spacing:.01em}
+.eyebrow,.topnav a,.glass-button,.button,.tab,.dock button,.runtime-state,.card-num{font-family:'Share Tech Mono',monospace}
+a{color:var(--cyan)}
+/* kill off-canon accents */
+.led,.runtime-led,.signal{background:var(--cyan)!important;box-shadow:0 0 14px var(--cyan)!important}
+.chain-law,.footer span,.trust-note strong,.runtime-state{color:var(--cyan)!important}
+.trust-note{border-color:rgba(255,38,56,.45)!important}
+canvas{filter:saturate(.55) hue-rotate(-18deg) contrast(1.05)}
+/* YOU ARE HERE + horizon */
+.cbx-here{position:sticky;top:0;z-index:90;background:var(--red);color:#fff;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.18em;padding:7px 14px;text-align:center}
+.cbx-horizon{position:fixed;top:64px;left:0;right:0;z-index:1;text-align:center;font-family:Orbitron,sans-serif;font-weight:800;letter-spacing:.42em;font-size:clamp(13px,4.6vw,30px);color:rgba(0,229,255,.20);pointer-events:none;white-space:nowrap;overflow:hidden}
+.cbx-badges{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.cbx-badges span{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-family:'Share Tech Mono',monospace;font-size:11px;letter-spacing:.12em;color:var(--cyan)}
+.cbx-badges .red{border-color:rgba(255,38,56,.6);color:var(--red)}
+/* 3D buttons + ripple */
+button,.glass-button,.button,.tab,.nav-cta{position:relative;overflow:hidden;min-height:44px!important;min-width:44px;border-radius:12px!important;border:1px solid var(--line)!important;background:linear-gradient(180deg,rgba(0,229,255,.16),rgba(8,11,16,.92))!important;color:var(--ink)!important;box-shadow:0 5px 0 rgba(0,120,145,.55),0 10px 24px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.25)!important;transition:transform .12s,box-shadow .12s}
+button:active,.glass-button:active,.button:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,120,145,.55),0 4px 12px rgba(0,0,0,.5)!important}
+.primary,.button.primary,.tab.active{background:linear-gradient(180deg,#35F0FF,#00A9C7)!important;color:#001318!important;border-color:var(--cyan)!important}
+.cbx-ripple{position:absolute;border-radius:50%;background:rgba(0,229,255,.45);transform:scale(0);animation:cbxrip .45s ease-out forwards;pointer-events:none}
+@keyframes cbxrip{to{transform:scale(4);opacity:0}}
+/* layout: no overlap, no clipping */
+.topbar{left:10px!important;right:10px!important;margin-left:10px!important;margin-right:10px!important;max-width:calc(100vw - 20px)}
+.hero-copy{max-width:min(640px,calc(100vw - 32px))!important}
+.hero-actions{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;max-width:560px}
+.hero-actions>*{width:100%;text-align:center;white-space:normal;line-height:1.25;padding:12px 14px!important}
+.structure-card{max-width:calc(100vw - 32px)!important}
+.drawer{max-width:calc(100vw - 20px)!important;max-height:72vh;overflow:auto}
+.dock{max-width:calc(100vw - 20px)!important;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px!important}
+.dock button{scroll-snap-align:start;flex:0 0 auto}
+.input-row{grid-template-columns:1fr!important}
+input{width:100%;min-height:48px}
+pre{max-width:100%;overflow:auto}
+@media(max-width:700px){
+ .hero{padding:56px 16px 40px!important;min-height:auto!important;display:block!important}
+ .hero-copy{position:relative!important;left:auto!important;top:auto!important;width:auto!important}
+ .hero-copy h1{font-size:clamp(2rem,11vw,3.2rem)!important;line-height:1.02!important;overflow-wrap:break-word}
+ .runtime-card{position:relative!important;right:auto!important;top:auto!important;width:100%!important;margin-top:22px}
+ .topnav{gap:8px!important}.topnav a{padding:10px 8px}
+ .band{padding:44px 16px 8px!important}
+ /* 3D page: labels behind buttons caused screenshot overlap; hide floating structure labels on phone, keep directory */
+ .structure-card{display:none!important}
+ .cbx-horizon{top:118px;font-size:13px;letter-spacing:.30em}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
