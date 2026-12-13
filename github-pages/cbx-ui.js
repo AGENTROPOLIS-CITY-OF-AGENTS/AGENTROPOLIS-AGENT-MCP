@@ -33,15 +33,52 @@
     }, { passive: true });
 
     /* Collision fix: QRAG host lifted above Spatial pill; Spatial container
-       itself never intercepts, only its button and panel do. Poll briefly
-       because both widgets mount async after fetch/defer. */
+       itself never intercepts, only its button and panel do. Expanded panels
+       are mutually exclusive: opening one closes the other, so neither
+       paints over the other on the shared right edge. Poll briefly because
+       both widgets mount async after fetch/defer. */
+    const closeSpatial = () => {
+      const aside = document.querySelector('[data-agentropolis-spatial-status] aside');
+      if (aside) aside.hidden = true;
+    };
+    const closeQrag = () => {
+      const host = document.getElementById('agentropolis-loop-baseline');
+      const root = host && host.shadowRoot;
+      if (!root) return;
+      const panel = root.getElementById('agt-loop-panel');
+      const trigger = root.getElementById('agt-loop-trigger');
+      if (panel) panel.setAttribute('hidden', '');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    };
     const fix = () => {
       const qrag = document.getElementById('agentropolis-loop-baseline');
-      if (qrag) { qrag.style.bottom = '76px'; qrag.style.right = '14px'; qrag.style.zIndex = '2147483001'; }
+      if (qrag) {
+        qrag.style.bottom = '76px'; qrag.style.right = '14px'; qrag.style.zIndex = '2147483001';
+        if (!qrag.dataset.cbxExclusive) {
+          qrag.dataset.cbxExclusive = '1';
+          /* Trigger lives in shadow DOM; its click retargets to the host.
+             Capture phase closes Spatial before QRAG toggles open. */
+          qrag.addEventListener('click', closeSpatial, true);
+        }
+      }
       const spatial = document.querySelector('[data-agentropolis-spatial-status]');
       if (spatial) {
         spatial.style.pointerEvents = 'none';
         spatial.querySelectorAll('button,aside').forEach(n => { n.style.pointerEvents = 'auto'; n.style.minHeight = '44px'; });
+        const btn = spatial.querySelector('button');
+        if (btn && !btn.dataset.cbxExclusive) {
+          btn.dataset.cbxExclusive = '1';
+          btn.setAttribute('aria-expanded', 'false');
+          /* Capture phase closes QRAG before the Spatial toggle runs;
+             sync aria-expanded after the toggle settles. */
+          btn.addEventListener('click', () => {
+            closeQrag();
+            setTimeout(() => {
+              const aside = spatial.querySelector('aside');
+              btn.setAttribute('aria-expanded', String(Boolean(aside && !aside.hidden)));
+            }, 0);
+          }, true);
+        }
       }
       return Boolean(qrag && spatial);
     };
