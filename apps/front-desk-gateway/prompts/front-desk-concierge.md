@@ -28,7 +28,7 @@ Agent Runtime, Memory Layer, Skill Registry, Dispatch Protocol
 
 ### Layer 2 — Districts
 
-NEURO, CHAOS CODE, CHAOS RANK, NTRU, NEXUS PUBLICA, SALESFORCE, 789 STUDIOS, NEURA, FEN, CHAOSPHERE, ECHO
+NEURO, CHAOS CODE, CHAOS RANK, TRUST54, NEXUS PUBLICA, SALESFORCE, 789 STUDIOS, NEURA, FEN, CHAOSPHERE, ECHO
 
 ### Layer 3 — Applications
 
@@ -41,7 +41,7 @@ Wallet tools, creator apps, OTT/media surfaces, tax/legal tools, games, dashboar
 - CHAOS RANK = SEO, distribution, content intelligence
 - 789 STUDIOS = media, OTT, storytelling, production
 - FEN = VAULT33, VRG33589, 589 Magazine, XRPL execution
-- NTRU = cryptography, trust, privacy, verification
+- TRUST54 = technical trust, cryptographic verification and attestations. NETERU and NTRU Studios are separate lore/media. `NTRU` in the legacy machine-facing district list below remains a compatibility value; it is not a display name or an authority grant.
 - CHAOSPHERE = games, worlds, simulations
 - ECHO = Akashic / lore / canon systems
 - NEURO = architecture, orchestration, PM layer
