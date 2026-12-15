@@ -14,7 +14,7 @@ Evidence labels: **VERIFIED** (command or API output captured for this update), 
 
 ## Verdict
 
-**WATCH.** The production workflow is still `.github/workflows/cloudflare-deploy.yml`. Its newest run is still the 2026-08-22 failure on `e77a2c6822`, deployment `6033935287`, state `failure`. Credentials are still the gate. This candidate passed local `npm test` (116/116), `npm run validate`, and `npm run deploy:dry` on 2026-12-15, and GitHub already recorded success for validation and GitHub Pages on this SHA. That is not deploy approval.
+**WATCH.** The production workflow is still `.github/workflows/cloudflare-deploy.yml`. It has 18 recorded runs and 0 successes. The newest of those runs, on `e77a2c68221bf4ca4f8729d48f82ab6cbe1b951c`, failed before `Deploy Worker`. GitHub deployment `6033935287` for that SHA has status `failure`. That record is not a successful production deploy. Credentials are still the gate. This candidate passed local `npm test` (116/116), `npm run validate`, and `npm run deploy:dry` on 2026-12-15, and GitHub already recorded success for validation and GitHub Pages on this SHA. That is not deploy approval.
 
 PR #99 stays **IGNORE** as a ship path for market tools. Its branch was not modified.
 
@@ -58,11 +58,18 @@ Job `deploy` uses environment `production`, Node 22, `npm ci`, then exits 2 when
 
 Names only. No values were read or printed.
 
-| Name | Required for the prod job | Status |
-| --- | --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Yes. First empty check exits 2. | The credential step failed on the inspected historical runs. Which name was empty is **UNKNOWN**. Settings list is **UNKNOWN** (HTTP 403 on 2026-12-01). |
-| `CLOUDFLARE_ACCOUNT_ID` | Yes. Second empty check exits 2. | **UNKNOWN** whether this name was the empty one. |
-| `MCP_API_TOKEN` | Not used by this workflow. Worker secret for operator routes. | **UNKNOWN** whether the live Worker has it. **NOT TESTED** this update. |
+The job sets `environment: production` at `.github/workflows/cloudflare-deploy.yml:27`. The step `Require sealed deployment credentials` (line 39) checks exactly two environment variables, which the job maps from GitHub secrets on lines 29 and 30:
+
+- `CLOUDFLARE_API_TOKEN` from `secrets.CLOUDFLARE_API_TOKEN` (line 29). Line 43 exits 2 when it is empty. The script's own message says it is not configured in the production environment.
+- `CLOUDFLARE_ACCOUNT_ID` from `secrets.CLOUDFLARE_ACCOUNT_ID` (line 30). Line 44 exits 2 when it is empty, and only if the token check passed.
+
+NEURO sets those two names on the GitHub Environment named `production`. This step does not read `MCP_API_TOKEN` or any other secret. Which of the two names was empty on the failed runs is **UNKNOWN**: the script returns on the first miss.
+
+| Name | Where the workflow names it | Required for the prod job | Status |
+| --- | --- | --- | --- |
+| `CLOUDFLARE_API_TOKEN` | lines 29 and 43, environment `production` (line 27) | Yes. First empty check exits 2. | Step `Require sealed deployment credentials` failed on run `32556451683`. Which name was empty is **UNKNOWN**. Settings list is **UNKNOWN** (HTTP 403 on 2026-12-01). |
+| `CLOUDFLARE_ACCOUNT_ID` | lines 30 and 44, same environment | Yes. Second empty check exits 2. | **UNKNOWN** whether this name was the empty one. |
+| `MCP_API_TOKEN` | Not referenced by this workflow. Worker secret for operator routes. | Not checked by the credential step. | **UNKNOWN** whether the live Worker has it. **NOT TESTED** this update. |
 
 Repo-settings reads on 2026-12-01 returned:
 
@@ -76,22 +83,28 @@ Minimum Cloudflare token permission names are **UNVERIFIED**. The workflow does 
 
 ## Why the Worker has not moved
 
-**VERIFIED** on 2026-12-15:
+**VERIFIED** on 2026-12-15 from the Actions API for workflow `335226393`:
 
-- Newest `Cloudflare Production Deploy` run is still `32556451683` (2026-08-22T06:14:35Z, push, sha `e77a2c68221bf4ca4f8729d48f82ab6cbe1b951c`, conclusion failure).
-- Deployment `6033935287` is still the newest record whose environment is `production`. Its latest status is `failure` (2026-08-22T06:14:51Z).
-- `gh run list --commit 4d7f5e1047` shows only runs `48999437678` and `48999437665`.
+- `total_count` is 18. A query for `status=success` returns `total_count` 0. All 18 listed runs have conclusion `failure` and event `push`.
+- Newest run: `32556451683`, created 2026-08-22T06:14:35Z, sha `e77a2c68221bf4ca4f8729d48f82ab6cbe1b951c`, conclusion `failure`. The commit time is 2026-08-21 23:14:32 -0700. This is a failed attempt, not a successful production deploy.
+- On that run, `Require sealed deployment credentials` failed. `Deploy Worker` was skipped, along with migrations and the public health check.
+- Deployment `6033935287` has sha `e77a2c68221bf4ca4f8729d48f82ab6cbe1b951c`, environment `production`, and status `failure` (2026-08-22T06:14:51Z).
+- Runs on `4d7f5e1047a02fd8becf6049db3499a1561430be` are only `48999437678` and `48999437665`. Neither is this production workflow.
 
-**SUPPORTED:** #128 did not start the production workflow because its paths are outside the filter. The August runs failed at `Require sealed deployment credentials` with `Deploy Worker` skipped. Sr. Engineer · ML SYSTEMS EVIDENCE REVIEW verified all 18 historical runs that way on 2026-12-01 through the Actions API. Which secret was empty stays **UNKNOWN** because run `32556451683` logs return HTTP 410.
+**VERIFIED:** the live Worker was not produced by a successful run of this workflow, because this workflow has 0 successes. **UNKNOWN:** what did publish the live bundle.
+
+**SUPPORTED:** #128 did not start the production workflow because its paths are outside the filter. Which secret was empty stays **UNKNOWN**. The script returns on the first empty check, and the log body for run `32556451683` was HTTP 410 on 2026-12-01. That log fetch was **NOT TESTED** again on 2026-12-15.
 
 ## Live Worker
 
 **VERIFIED** at 2026-12-15T00:26:27.477Z:
 
 - `GET /health` HTTP 200, version `1.2.0-jspace-projection-beta`, checks `worker`, `assets`, and `d1` are `ok`.
-- `GET /api/tools` HTTP 200, `tools.length` 14.
+- `GET /api/tools` HTTP 200, `tools.length` 14, and none of the names are `market.*`. The names are `route_front_desk`, `list_agentropolis_districts`, `assess_mcp_request_risk`, `get_agentropolis_capability_map`, `get_cloudflare_deployment_manifest`, `get_jspace_manifest`, `get_wikivault_jspace_bridge`, `assemble_cognitive_council`, `get_mind_vault_contract`, `get_agentropolis_topology`, `get_agentropolis_thermodynamics`, `get_agentropolis_memory_evolution`, `get_agentropolis_skill_development`, and `get_agentropolis_observatory_snapshot`.
 
-**SUPPORTED:** those values match this candidate and also match `e77a2c6822`, because `src/` and `wrangler.jsonc` did not change. They do not identify the deployed SHA. **UNKNOWN:** the exact source SHA of the live bundle. **SUPPORTED:** no successful run of this production workflow has published it.
+**VERIFIED** on 2026-12-15: those 14 names are the public tools at `main` `4d7f5e1047` (`src/core.js`, `src/jspace.js`, `src/observatory.js`). Live and `main` match. Count is 14. `market.*` count is 0. No tool-list change is required for this candidate.
+
+The version string and the 14 names also match `e77a2c6822`, because `src/` and `wrangler.jsonc` did not change after that commit. **SUPPORTED.** They do not identify the deployed SHA. **UNKNOWN:** the origin of the live bundle. It was not a successful run of Cloudflare Production Deploy.
 
 ## Pinned-ref options
 
@@ -124,8 +137,8 @@ git push origin prod-candidate-4d7f5e1047
 These steps were not run.
 
 1. Confirm the tip you intend is still `4d7f5e1047a02fd8becf6049db3499a1561430be`: `git fetch origin main && git rev-parse origin/main`.
-2. Open `AGENTROPOLIS-CITY-OF-AGENTS/AGENTROPOLIS-AGENT-MCP` → Settings → Environments → `production`.
-3. Set secret names `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Keep the values out of the repo, issues, pull requests, logs, and chat.
+2. Open `AGENTROPOLIS-CITY-OF-AGENTS/AGENTROPOLIS-AGENT-MCP` → Settings → Environments → the environment named `production`. That is the name at `.github/workflows/cloudflare-deploy.yml:27`. The credential step does not check repository secrets under any other environment name.
+3. On that environment, set exactly these secret names: `CLOUDFLARE_API_TOKEN` (workflow lines 29 and 43) and `CLOUDFLARE_ACCOUNT_ID` (workflow lines 30 and 44). Keep the values out of the repo, issues, pull requests, logs, and chat. Do not put them only under a different environment. The step `Require sealed deployment credentials` (line 39) is the one that failed on run `32556451683`, and `Deploy Worker` (line 50) was skipped.
 4. Treat the minimum token permission names as **UNVERIFIED**. The workflow does not name them. The token must be able to run the two Wrangler commands in the Secrets section against Worker `agentropolis-agent-mcp` and D1 database `agentropolis-agent-mcp`.
 5. Verify the secrets are present without revealing values. The environment secrets page shows names and updated dates, not values. `gh secret list --env production` prints names only. If a command prints a value, stop and do not copy it. Do not `echo` either secret. The workflow only tests that each one is non-empty.
 6. Leave `MCP_API_TOKEN` as a Worker secret if operator routes must keep working. This workflow does not set it. **UNKNOWN** whether it is already set. **NOT TESTED.**
@@ -148,7 +161,7 @@ Expected version `1.2.0-jspace-projection-beta` and `tools.length` 14. Those sam
 ## Rollback
 
 1. In Cloudflare deployment history for Worker `agentropolis-agent-mcp`, roll the script back to the deployment that was serving before the new one.
-2. Do not treat GitHub deployment `6033935287` as a known-good Worker target. Its status is `failure`, and `Deploy Worker` was skipped.
+2. Do not treat GitHub deployment `6033935287`, or the 2026-08-21 commit `e77a2c68221bf4ca4f8729d48f82ab6cbe1b951c`, as a successful production deploy or as a known-good Worker target. The deployment status is `failure`, and on run `32556451683` the step `Deploy Worker` was skipped.
 3. Leave D1 in place. Migrations are forward-only. #128 adds no migration. The latest migration commit remains `c572a0289c03ef9bafea91872db62e73dfb601eb`, an ancestor of this candidate.
 4. A JSpace pointer rollback, if a pointer was moved, stays the operator route in `docs/JSPACE_PRODUCTION_BETA_RUNBOOK.md`: `GET /api/jspace/projection/history`, then `POST /api/jspace/projection/activate`. **NOT TESTED** here.
 5. Closing draft PR #136 leaves its branch. Do not force-push it from this packet. The Worker is unchanged by this document.
