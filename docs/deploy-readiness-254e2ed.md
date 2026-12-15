@@ -178,7 +178,15 @@ These steps were not run.
 2. Set secret names `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Keep the values out of the repo, issues, pull requests, logs, and chat.
 3. The token needs authority to deploy Worker `agentropolis-agent-mcp` and to apply remote D1 migrations for database `agentropolis-agent-mcp` (id committed in `wrangler.jsonc`). The account id must be the account that owns that Worker and database. (**INFERRED** from the workflow commands.)
 4. Leave `MCP_API_TOKEN` as a Worker secret if operator routes must keep working. This workflow does not set it. If an operator must create it, the repo's documented command is `npx --yes wrangler@4.114.0 secret put MCP_API_TOKEN`, run from a trusted shell. Do not print the value.
-5. Deploy with **workflow_dispatch** of `Cloudflare Production Deploy` on ref `main` at `254e2ed593e5e251533ff1f9a9f422b302223285`. A push of this document will not start it.
+5. Dispatch `Cloudflare Production Deploy` with the ref set to a tag that points at `254e2ed593e5e251533ff1f9a9f422b302223285`. `workflow_dispatch` checks out the ref it is dispatched on. A tag pins that SHA. A branch such as `main` pins it only until the branch moves, so a merge before the dispatch would change what ships. The tag does not exist yet. Creating it is NEURO's decision. These commands are a proposal only. They were not run.
+
+```bash
+git tag -a prod-candidate-254e2ed593 254e2ed593e5e251533ff1f9a9f422b302223285 -m "Production candidate 254e2ed593e5e251533ff1f9a9f422b302223285"
+git push origin prod-candidate-254e2ed593
+gh workflow run "Cloudflare Production Deploy" --ref prod-candidate-254e2ed593
+```
+
+A push of this document will not start the workflow. `docs/**` is outside the path filter. `git ls-remote --tags origin` on 2026-12-02 returned no tag named `prod-candidate-254e2ed593` and no tag whose name contains `254e2ed`.
 6. Do not use `npm run deploy` for the production cut. That script deploys before migrations; the workflow migrates before deploy.
 7. Watch the job pass, in order: Require sealed deployment credentials, Validate production candidate, Apply D1 migrations, Deploy Worker, Verify public health, Verify JSpace production semantics.
 8. Run the verification commands below and keep the new Actions run URL. Matching version `1.2.0-jspace-projection-beta` and tool count 14 is the expected result for this SHA. It does not, by itself, prove the SHA changed. The run URL and the Cloudflare deployment id do.
