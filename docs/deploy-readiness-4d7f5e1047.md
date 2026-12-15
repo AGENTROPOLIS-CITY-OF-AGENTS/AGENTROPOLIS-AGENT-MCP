@@ -2,7 +2,7 @@
 
 Candidate: `main` at `4d7f5e1047a02fd8becf6049db3499a1561430be` (`fix: vendor QRAG baseline locally (#128)`, 2026-12-12 08:44:54 -0800).
 
-This file used to be `docs/deploy-readiness-254e2ed.md`. The name is the candidate id, so it moved with `git mv` when `main` moved. A supersede note inside the old filename would still present `254e2ed593` as the target.
+This file replaces `docs/deploy-readiness-254e2ed.md`. Commit `5d4880cda9cd97f15a3b8dec5fe5a360cc90974e` deleted the old path and added this one. `git show --name-status` records `D` and `A`, not a rename. The filename is the candidate id. A note inside the old filename would still present `254e2ed593` as the target.
 
 Prior candidate: `254e2ed593e5e251533ff1f9a9f422b302223285`. **VERIFIED:** it is the parent of `4d7f5e1047a02fd8becf6049db3499a1561430be`. PR #128 is the only commit between them.
 
@@ -99,10 +99,10 @@ Minimum Cloudflare token permission names are **UNVERIFIED**. The workflow does 
 
 **VERIFIED** at 2026-12-15T00:26:27.477Z:
 
-- `GET /health` HTTP 200, version `1.2.0-jspace-projection-beta`, checks `worker`, `assets`, and `d1` are `ok`.
+- `GET /health` HTTP 200 at `2026-12-15T00:38:54.981Z`. Body fields: `version` `1.2.0-jspace-projection-beta`, `checks.worker` `ok`, `checks.assets` `bound`, `checks.d1` `ok`.
 - `GET /api/tools` HTTP 200, `tools.length` 14, and none of the names are `market.*`. The names are `route_front_desk`, `list_agentropolis_districts`, `assess_mcp_request_risk`, `get_agentropolis_capability_map`, `get_cloudflare_deployment_manifest`, `get_jspace_manifest`, `get_wikivault_jspace_bridge`, `assemble_cognitive_council`, `get_mind_vault_contract`, `get_agentropolis_topology`, `get_agentropolis_thermodynamics`, `get_agentropolis_memory_evolution`, `get_agentropolis_skill_development`, and `get_agentropolis_observatory_snapshot`.
 
-**VERIFIED** on 2026-12-15: those 14 names are the public tools at `main` `4d7f5e1047` (`src/core.js`, `src/jspace.js`, `src/observatory.js`). Live and `main` match. Count is 14. `market.*` count is 0. No tool-list change is required for this candidate.
+**VERIFIED** at `4d7f5e1047a02fd8becf6049db3499a1561430be`: `GET /api/tools` returns `ALL_TOOLS` from `src/observatory-index.js` line 16 (`const ALL_TOOLS = [...BASE_TOOLS, ...OBSERVATORY_TOOLS]`), sent at lines 39–40. Live and that list match. Count is 14. `market.*` count is 0. No tool-list change is required for this candidate.
 
 The version string and the 14 names also match `e77a2c6822`, because `src/` and `wrangler.jsonc` did not change after that commit. **SUPPORTED.** They do not identify the deployed SHA. **UNKNOWN:** the origin of the live bundle. It was not a successful run of Cloudflare Production Deploy.
 
