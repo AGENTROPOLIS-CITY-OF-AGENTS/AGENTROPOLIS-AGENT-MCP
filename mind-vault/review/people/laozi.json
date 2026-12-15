@@ -139,7 +139,9 @@
     {
       "id": "primary-1",
       "url": "https://ctext.org/dao-de-jing",
-      "edition": "Received Chinese text with James Legge English translation (1891); chapter references follow received text."
+      "edition": "Received Chinese text with James Legge English translation (1891); chapter references follow received text.",
+      "access_status": "NOT_RETRIEVED_IN_CURRENT_REVIEW",
+      "verification_status": "UNVERIFIED_CHAPTER_MAPPINGS"
     }
   ],
   "historical_context": "Late Zhou intellectual and political context; historical author, dating and compilation remain contested.",
@@ -179,9 +181,10 @@
     "Daoist philosophical and religious traditions"
   ],
   "confidence": {
-    "textual_themes": "HIGH",
+    "textual_themes": "MODERATE",
     "historical_authorship": "UNCERTAIN",
-    "modern_operational_transfer": "HYPOTHESIS"
+    "modern_operational_transfer": "HYPOTHESIS",
+    "textual_themes_basis": "Themes are broadly documented in retrieved scholarly secondary source; chapter-level mappings remain unverified because the primary text was not retrieved in this review. Do not treat as HIGH until checked against a named edition."
   },
   "provenance": [
     {
@@ -231,9 +234,20 @@
       "Never treat Daoist metaphysics as scientific fact.",
       "Never bypass approval, authorization, safety controls or mandatory response.",
       "Do not assign routing weight before review and evidence-aware resolution."
-    ]
+    ],
+    "architecture_status": "PROPOSED_NOT_IMPLEMENTED",
+    "architecture_note": "WikiVault, GBrain, J-SPACE council assembly, HERETIC, META-J, and governed-decision integration described in the candidate profile are proposed architecture only. This single JSON record does not implement them.",
+    "counterweights_status": "PROPOSED_LABELS_NOT_FORMAL_ONTOLOGY_RELATIONSHIPS",
+    "counterweights_note": "SE_REALITY, TE_EXECUTION, and FI_INTEGRITY are proposed counterweight labels in this candidate record, not formal ONTOLOGY54 relationships established by this file."
   },
   "review_notes": [
+    "Provenance correction: mind-vault/review/ did not exist on main before this PR; this PR creates that review directory. It was not an existing review directory.",
+    "Architecture status: WikiVault, GBrain, J-SPACE council assembly, HERETIC, META-J, and governed-decision integration are proposed, not implemented by this single JSON record.",
+    "Primary text status: the ctext primary-text edition was not retrieved in this review; all chapter-level mappings remain unverified until checked against a named edition.",
+    "Roster status: recovery and deduplication of the original historical 200-mind roster remain pending; check aliases before any promotion.",
+    "Confidence narrowing: textual_themes is MODERATE, not HIGH, while evidence_state remains UNVERIFIED and primary-text chapter mappings are unchecked.",
+    "Counterweights: SE_REALITY, TE_EXECUTION, and FI_INTEGRITY are proposed labels only, not formal ontology relationships established by this record.",
+    "Keep draft, authority NONE, routing NOT_ACTIVE, runtime activation OFF, canonical promotion HOLD. No merge in this amendment.",
     "Check against original historical roster and any existing aliases before promotion.",
     "This record is a review candidate, not canonical Cognitive DNA or deployed routing.",
     "No claims about runtime deployment; no change to authority or execution.",
