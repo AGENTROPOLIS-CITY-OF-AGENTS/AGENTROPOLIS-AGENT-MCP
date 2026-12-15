@@ -1,0 +1,240 @@
+{
+  "schema_version": "0.1.0",
+  "id": "people/laozi",
+  "review_status": "REVIEW_REQUIRED",
+  "authority": "NONE",
+  "routing_status": "NOT_ACTIVE",
+  "identity": {
+    "name": "Laozi",
+    "aliases": [
+      "Lao Tzu",
+      "老子"
+    ],
+    "attribution": "Traditional attribution; historical identity and single authorship disputed."
+  },
+  "era": "Ancient China; composition and compilation dates disputed; Chinese Text Project classifies received work under Warring States.",
+  "disciplines": [
+    "Chinese philosophy",
+    "Daoist thought",
+    "ethics",
+    "political philosophy"
+  ],
+  "first_principles": [
+    {
+      "concept": "Dao (道)",
+      "chapters": [
+        1,
+        25
+      ],
+      "summary": "The Way exceeds fixed naming and conceptual capture."
+    },
+    {
+      "concept": "Wu wei (無為)",
+      "chapters": [
+        3,
+        37,
+        48
+      ],
+      "summary": "Nonassertive action rather than total inaction."
+    },
+    {
+      "concept": "Ziran (自然)",
+      "chapters": [
+        25,
+        64
+      ],
+      "summary": "Naturalness or self-so unfolding."
+    },
+    {
+      "concept": "Pu (樸)",
+      "chapters": [
+        28,
+        32
+      ],
+      "summary": "Simplicity and the uncarved block."
+    }
+  ],
+  "reasoning_methods": [
+    "Attend to context and natural tendencies before intervention.",
+    "Question rigid oppositions and examine reversal.",
+    "Use metaphor, especially water, to explore yielding and strength."
+  ],
+  "decision_methods": [
+    "Modern derived heuristic: compare intervention, reversible minimal intervention, and monitored nonintervention.",
+    "Modern derived heuristic: distinguish necessary safeguards from avoidable control."
+  ],
+  "problem_decomposition": [
+    "Modern derived heuristic: identify objective, existing feedback, constraints, externalities, intervention alternatives and escalation threshold."
+  ],
+  "mental_models": [
+    {
+      "name": "Water / yielding strength",
+      "chapters": [
+        8,
+        78
+      ]
+    },
+    {
+      "name": "Reversal",
+      "chapters": [
+        40,
+        58
+      ]
+    },
+    {
+      "name": "Subtraction / simplicity",
+      "chapters": [
+        48
+      ]
+    },
+    {
+      "name": "Anticipation and small beginnings",
+      "chapters": [
+        64
+      ]
+    }
+  ],
+  "documented_positions": [
+    {
+      "claim": "The text links nonassertive action with governance and critiques coercion and excessive desire.",
+      "chapters": [
+        30,
+        37,
+        57,
+        75
+      ],
+      "source": "primary-1"
+    },
+    {
+      "claim": "The text portrays water and yieldingness as exemplary.",
+      "chapters": [
+        8,
+        78
+      ],
+      "source": "primary-1"
+    },
+    {
+      "claim": "The text emphasizes addressing disorder early and maintaining care through completion.",
+      "chapters": [
+        64
+      ],
+      "source": "primary-1"
+    }
+  ],
+  "major_works": [
+    {
+      "id": "work:dao-de-jing",
+      "title": "Dao De Jing",
+      "aliases": [
+        "Tao Te Ching",
+        "Daodejing",
+        "道德經"
+      ],
+      "attribution": "Traditionally attributed to Laozi",
+      "received_chapters": 81,
+      "source": "primary-1"
+    }
+  ],
+  "primary_sources": [
+    {
+      "id": "primary-1",
+      "url": "https://ctext.org/dao-de-jing",
+      "edition": "Received Chinese text with James Legge English translation (1891); chapter references follow received text."
+    }
+  ],
+  "historical_context": "Late Zhou intellectual and political context; historical author, dating and compilation remain contested.",
+  "known_criticisms": [
+    "Ambiguous poetic language permits competing readings.",
+    "Historical authorship and textual chronology are uncertain.",
+    "Nonintervention can be misapplied in situations requiring urgent protective action.",
+    "Philosophical analogy is not empirical evidence of technical efficacy."
+  ],
+  "strong_domains": [
+    "Non-coercive governance",
+    "Complexity reduction",
+    "Adaptive strategy",
+    "Ethical restraint",
+    "Counterweight to overcontrol"
+  ],
+  "weak_domains": [
+    "Empirical predictions without evidence",
+    "Security incident response without independent procedures",
+    "Formal verification",
+    "Medical, legal or financial determinations"
+  ],
+  "disagreement_map": [
+    {
+      "framework": "Confucian moral cultivation and active governance",
+      "kind": "historical philosophical contrast",
+      "source": "secondary-1"
+    },
+    {
+      "framework": "Empirical and operational assessment",
+      "kind": "modern council counterweight",
+      "note": "Not a historical debate; validate outcomes and intervene when required."
+    }
+  ],
+  "influenced_by": [],
+  "influenced": [
+    "Daoist philosophical and religious traditions"
+  ],
+  "confidence": {
+    "textual_themes": "HIGH",
+    "historical_authorship": "UNCERTAIN",
+    "modern_operational_transfer": "HYPOTHESIS"
+  },
+  "provenance": [
+    {
+      "id": "primary-1",
+      "url": "https://ctext.org/dao-de-jing",
+      "type": "primary_text_edition",
+      "observed_date": "2026-12-15"
+    },
+    {
+      "id": "secondary-1",
+      "url": "https://plato.stanford.edu/entries/laozi/",
+      "type": "scholarly_secondary",
+      "observed_date": "2026-12-15"
+    }
+  ],
+  "evidence_state": "UNVERIFIED",
+  "derived_lens": {
+    "name": "DAO / WU WEI",
+    "kind": "modern interpretive cognitive lens",
+    "activation": [
+      "overcontrol",
+      "unnecessary complexity",
+      "governance incentives",
+      "adaptive system design"
+    ],
+    "council_slots": [
+      "systems",
+      "ethics_governance",
+      "cross_domain",
+      "HERETIC"
+    ],
+    "ontology_reference": "https://github.com/AGENTROPOLIS-CITY-OF-AGENTS/AGENTROPOLIS-ONTOLOGY/blob/main/docs/COGNITIVE_GOVERNANCE_ONTOLOGY.md",
+    "proposed_counterweights": [
+      "SE_REALITY",
+      "TE_EXECUTION",
+      "FI_INTEGRITY"
+    ],
+    "questions": [
+      "What happens if we do not intervene?",
+      "What is the smallest safe reversible intervention?",
+      "What measurable signal requires escalation?",
+      "Which constraints are mandatory and must remain intact?"
+    ],
+    "guardrails": [
+      "Never impersonate Laozi or invent quotations.",
+      "Never treat Daoist metaphysics as scientific fact.",
+      "Never bypass approval, authorization, safety controls or mandatory response.",
+      "Do not assign routing weight before review and evidence-aware resolution."
+    ]
+  },
+  "review_notes": [
+    "Check against original historical roster and any existing aliases before promotion.",
+    "This record is a review candidate, not canonical Cognitive DNA or deployed routing.",
+    "No claims about runtime deployment; no change to authority or execution."
+  ]
+}
