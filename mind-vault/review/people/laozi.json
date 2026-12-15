@@ -12,7 +12,7 @@
     ],
     "attribution": "Traditional attribution; historical identity and single authorship disputed."
   },
-  "era": "Ancient China; composition and compilation dates disputed; Chinese Text Project classifies received work under Warring States.",
+  "era": "Ancient China; uncertain authorship; scholarly reconstruction suggests written collections from the late fifth century BCE and relatively stable form by mid-third century BCE.",
   "disciplines": [
     "Chinese philosophy",
     "Daoist thought",
@@ -188,13 +188,14 @@
       "id": "primary-1",
       "url": "https://ctext.org/dao-de-jing",
       "type": "primary_text_edition",
-      "observed_date": "2026-12-15"
+      "access_status": "NOT_RETRIEVED_IN_CURRENT_REVIEW"
     },
     {
       "id": "secondary-1",
       "url": "https://plato.stanford.edu/entries/laozi/",
       "type": "scholarly_secondary",
-      "observed_date": "2026-12-15"
+      "observed_date": "2026-12-15",
+      "access_status": "RETRIEVED"
     }
   ],
   "evidence_state": "UNVERIFIED",
@@ -235,6 +236,7 @@
   "review_notes": [
     "Check against original historical roster and any existing aliases before promotion.",
     "This record is a review candidate, not canonical Cognitive DNA or deployed routing.",
-    "No claims about runtime deployment; no change to authority or execution."
+    "No claims about runtime deployment; no change to authority or execution.",
+    "Primary text URL could not be retrieved during this review; verify all chapter-level mappings against a named edition before promotion. Stanford Encyclopedia of Philosophy was retrieved."
   ]
 }
