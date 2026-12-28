@@ -47,14 +47,14 @@ test('intercepts only valid Observatory and manifest MCP requests', () => {
   }), { kind: 'delegate' });
 });
 
-test('returns one consistent fourteen-tool manifest across discovery paths', () => {
+test('returns one consistent eighteen-tool manifest across discovery paths', () => {
   const manifest = buildExtendedManifest({
     SERVICE_VERSION: '1.1.0-jspace',
     ENVIRONMENT: 'test',
     MCP_AUTH_MODE: 'public-read'
   });
 
-  assert.equal(manifest.tools.length, 14);
+  assert.equal(manifest.tools.length, 18);
   assert.equal(manifest.endpoints.observatory, '/api/observatory');
   assert.equal(manifest.observatory.authority, 'READ_ONLY');
   assert.ok(manifest.tools.some((tool) => tool.name === 'get_agentropolis_observatory_snapshot'));

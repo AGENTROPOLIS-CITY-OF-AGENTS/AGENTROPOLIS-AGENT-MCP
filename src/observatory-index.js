@@ -12,8 +12,15 @@ import {
   observatoryViewForTool,
   validateObservatoryArguments
 } from "./observatory.js";
+import {
+  MARKET_EVIDENCE_SCHEMA,
+  MARKET_TOOLS,
+  isMarketTool,
+  runMarketTool,
+  validateMarketArguments
+} from "./market.js";
 
-const ALL_TOOLS = [...BASE_TOOLS, ...OBSERVATORY_TOOLS];
+const ALL_TOOLS = [...BASE_TOOLS, ...OBSERVATORY_TOOLS, ...MARKET_TOOLS];
 const MCP_PATHS = new Set(["/mcp", "/mcp/"]);
 const MANIFEST_TOOL = "get_cloudflare_deployment_manifest";
 const DEFAULT_OBSERVATION_WINDOW_HOURS = 24;
@@ -85,7 +92,9 @@ export default {
           const tool = ALL_TOOLS.find((item) => item.name === name);
           const problem = isObservatoryTool(name)
             ? validateObservatoryArguments(tool, args)
-            : validateArguments(tool, args);
+            : isMarketTool(name)
+              ? validateMarketArguments(tool, args)
+              : validateArguments(tool, args);
 
           if (problem) {
             return decorate(rpcError(message.id, -32602, problem), request, env, requestId);
@@ -146,6 +155,13 @@ export function buildExtendedManifest(env = {}) {
       views: OBSERVATORY_VIEWS,
       telemetry: "canonical baseline with bounded D1 receipt aggregates",
       authority: "READ_ONLY"
+    },
+    marketIntelligence: {
+      evidenceSchema: MARKET_EVIDENCE_SCHEMA,
+      capabilities: MARKET_TOOLS.map(({ name }) => name),
+      input: "caller-supplied OHLCV bars only; the server fetches no market data",
+      authority: "READ_ONLY",
+      executable: false
     }
   };
 }
@@ -158,7 +174,7 @@ export function classifyMcpIntercept(message) {
   const method = message.method;
   const name = message.params?.name;
   const candidate = method === "tools/list"
-    || (method === "tools/call" && (isObservatoryTool(name) || name === MANIFEST_TOOL));
+    || (method === "tools/call" && (isObservatoryTool(name) || isMarketTool(name) || name === MANIFEST_TOOL));
 
   if (!candidate) return { kind: "delegate" };
   if (message.jsonrpc !== "2.0" || typeof method !== "string") return { kind: "invalid" };
@@ -185,6 +201,8 @@ async function executeExtendedTool(name, args, env, requestId, identity) {
 
   if (name === MANIFEST_TOOL) {
     rawOutput = { deployment: buildExtendedManifest(env) };
+  } else if (isMarketTool(name)) {
+    rawOutput = { marketEvidence: runMarketTool(name, args) };
   } else {
     const view = observatoryViewForTool(name, args);
     if (!view) {
@@ -200,6 +218,7 @@ async function executeExtendedTool(name, args, env, requestId, identity) {
   const receipt = await writeReceipt(env, {
     requestId,
     toolName: name,
+    toolVersion: rawOutput.marketEvidence?.capability?.version,
     actorType: identity.actorType,
     actorIdHash: identity.actorIdHash,
     input: args,
@@ -338,7 +357,7 @@ async function writeReceipt(env, data) {
       receipt.id,
       data.requestId,
       data.toolName,
-      "1.0.0",
+      data.toolVersion || "1.0.0",
       data.actorType,
       data.actorIdHash,
       "ALLOW_READ_ONLY",

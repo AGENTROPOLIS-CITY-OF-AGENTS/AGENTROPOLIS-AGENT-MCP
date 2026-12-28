@@ -2,7 +2,7 @@
 
 The governed remote MCP capability membrane for the **Agentropolis Intelligence Grid**.
 
-This repository deploys as one Cloudflare Worker serving a cyber-noir command surface, a stateless Streamable HTTP MCP endpoint, fourteen public read-only tools, D1 execution receipts, security events, rate limiting, operator-only receipt APIs, the Agentropolis 3D Intelligence Observatory, and the J-SPACE ∞ Cognitive Commons.
+This repository deploys as one Cloudflare Worker serving a cyber-noir command surface, a stateless Streamable HTTP MCP endpoint, eighteen public read-only tools (including four market.* evidence tools), D1 execution receipts, security events, rate limiting, operator-only receipt APIs, the Agentropolis 3D Intelligence Observatory, and the J-SPACE ∞ Cognitive Commons.
 
 > Infrastructure becomes the terrain others must build on.
 
@@ -98,7 +98,7 @@ See [`docs/HERMES_REMOTE_MCP_INSTALL.md`](docs/HERMES_REMOTE_MCP_INSTALL.md).
 - `get_agentropolis_skill_development`
 - `get_agentropolis_observatory_snapshot`
 
-All fourteen public tools are read-only. No wallet signing, payment, publishing, permission mutation, settlement, destructive action, autonomous canon mutation, or autonomous self-promotion is registered.
+All eighteen public tools are read-only. No wallet signing, payment, publishing, permission mutation, settlement, destructive action, autonomous canon mutation, or autonomous self-promotion is registered.
 
 ## Endpoints
 
