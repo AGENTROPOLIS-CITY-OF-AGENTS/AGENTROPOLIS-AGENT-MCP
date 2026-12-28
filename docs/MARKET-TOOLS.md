@@ -18,6 +18,6 @@ Rules every tool follows:
 - Labels such as above/below, RSI zone, Heikin-Ashi direction and support/resistance are worked out from the rounded values the tool returns, so they always agree with them.
 - Output is `agentropolis.market-evidence.v1`: capability id/version/classification, input summary, observation, provenance (`fetchedByServer: false`), freshness, `authority: READ_ONLY`, `executable: false`.
 - No tool returns an order, side or quantity. Execution stays a separate adapter class behind policy, approval, simulation and receipts.
-- Every successful call returns receipt metadata with the capability version. Storing the receipt is best effort: if the database write fails, the call still succeeds and `receipt.persisted` is `false`, so check it before relying on a stored audit record.
+- Every successful call returns receipt metadata. The capability version is in `marketEvidence.capability.version`, and the stored receipt records the same version. Storing the receipt is best effort: if the database write fails, the call still succeeds and `receipt.persisted` is `false`, so check it before relying on a stored audit record.
 
 Source: `src/market.js`. Tests: `tests/market.test.mjs` (unit maths, validation, `/api/tools`, `/mcp` tools/call).
