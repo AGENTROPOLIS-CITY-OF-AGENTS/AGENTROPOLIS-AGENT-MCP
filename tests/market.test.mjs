@@ -137,10 +137,10 @@ test('rejects impossible dates, offset-free times and explicit null options', ()
   const ma = tool('market.ma.compute');
   const ok = bars([1, 2, 3]);
   const at = (t) => ({ candles: [{ ...ok[0], t }, { ...ok[1], t: '2030-01-01T00:00:00Z' }], period: 2 });
-  for (const t of ['2026-02-29T00:00:00Z', '2026-02-30', '2026-04-31', '2026-13-01', '2026-01-01T24:00:00Z', '2026-01-01T00:60Z', '2026-01-01T00:00:00+24:00', '2026-01-01T00:00:00']) {
+  for (const t of ['2026-02-29T00:00:00Z', '2026-02-30', '2026-04-31', '2026-13-01', '2026-01-01T24:00:00Z', '2026-01-01T00:60Z', '2026-01-01T00:00:00+24:00', '2026-01-01T00:00:00', '1900-02-29', '0099-02-29']) {
     assert.match(validateMarketArguments(ma, at(t)), /ISO-8601/, t);
   }
-  for (const t of ['2024-02-29', '2024-02-29T23:59:59Z', '2026-06-30T12:00:00.5-07:00']) {
+  for (const t of ['2024-02-29', '2024-02-29T23:59:59Z', '2026-06-30T12:00:00.5-07:00', '2000-02-29', '0000-02-29', '0000-02-29T12:00:00+01:00']) {
     assert.equal(validateMarketArguments(ma, at(t)), null, t);
   }
   assert.match(validateMarketArguments(ma, { candles: ok, period: null }), /period must be/);
