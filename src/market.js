@@ -7,7 +7,9 @@ export const MARKET_CAPABILITY_VERSION = "0.1.0";
 export const MAX_BARS = 1000;
 export const MIN_BARS = 2;
 export const MAX_PRICE = 1e15;
-const ISO_8601 = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})?)?$/;
+export const MIN_PRICE = 1e-15;
+// A date alone (read as UTC midnight), or a date and time with an explicit Z or offset.
+const ISO_8601 = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|[+-](\d{2}):(\d{2})))?$/;
 
 const ANNOTATIONS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
 
@@ -27,14 +29,14 @@ const BAR_SCHEMA = {
 
 const COMMON_PROPERTIES = {
   instrument: { type: "string", minLength: 1, maxLength: 64, description: "Caller label for the instrument, e.g. BTC-USD." },
-  candles: { type: "array", minItems: MIN_BARS, maxItems: MAX_BARS, items: BAR_SCHEMA, description: "OHLCV bars in strictly increasing time order." }
+  candles: { type: "array", minItems: MIN_BARS, maxItems: MAX_BARS, items: BAR_SCHEMA, description: "OHLCV bars in strictly increasing time order. The whole request body is capped at 128 KiB (131,072 bytes), which fits about 900 bars with ISO times and eight-decimal prices; send fewer bars or epoch-millisecond times for larger windows." }
 };
 
 export const MARKET_TOOLS = [
   {
     name: "market.ma.compute",
     title: "Compute Moving Average",
-    description: "Compute a simple or exponential moving average of closes over caller-supplied bars. Returns MarketEvidence, never an order.",
+    description: "Compute a simple or exponential moving average of closes over caller-supplied bars. Needs at least `period` bars (20 with the default). Returns MarketEvidence, never an order.",
     annotations: ANNOTATIONS,
     inputSchema: {
       type: "object",
@@ -50,7 +52,7 @@ export const MARKET_TOOLS = [
   {
     name: "market.momentum.compute",
     title: "Compute Momentum",
-    description: "Compute Wilder RSI and rate of change of closes over caller-supplied bars. Returns MarketEvidence, never an order.",
+    description: "Compute Wilder RSI and rate of change of closes over caller-supplied bars. Needs more bars than `period` (at least 15 with the default). Returns MarketEvidence, never an order.",
     annotations: ANNOTATIONS,
     inputSchema: {
       type: "object",
@@ -77,7 +79,7 @@ export const MARKET_TOOLS = [
   {
     name: "market.support_resistance.detect",
     title: "Detect Support and Resistance",
-    description: "Find swing-pivot price levels in caller-supplied bars and cluster them into support and resistance zones. Returns MarketEvidence, never an order.",
+    description: "Find swing-pivot price levels in caller-supplied bars and cluster them into support and resistance zones. Needs at least 2 x `lookback` + 1 bars (5 with the default). Returns MarketEvidence, never an order.",
     annotations: ANNOTATIONS,
     inputSchema: {
       type: "object",
@@ -103,10 +105,22 @@ function isFiniteNumber(value) {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+function daysInMonth(year, month) {
+  return new Date(Date.UTC(year, month, 0)).getUTCDate();
+}
+
 function barTime(t) {
   if (typeof t === "number") return Number.isFinite(t) ? t : NaN;
-  if (typeof t === "string" && t.length <= 40 && ISO_8601.test(t)) return Date.parse(t);
-  return NaN;
+  if (typeof t !== "string" || t.length > 40) return NaN;
+  const match = ISO_8601.exec(t);
+  if (!match) return NaN;
+  const [, year, month, day, hour, minute, second, , offsetHour, offsetMinute] = match;
+  const y = Number(year);
+  const m = Number(month);
+  if (m < 1 || m > 12 || Number(day) < 1 || Number(day) > daysInMonth(y, m)) return NaN;
+  if (hour !== undefined && (Number(hour) > 23 || Number(minute) > 59 || (second !== undefined && Number(second) > 59))) return NaN;
+  if (offsetHour !== undefined && (Number(offsetHour) > 23 || Number(offsetMinute) > 59)) return NaN;
+  return Date.parse(t);
 }
 
 function validateCandles(candles) {
@@ -119,7 +133,7 @@ function validateCandles(candles) {
     for (const key of Object.keys(bar)) if (!["t", "o", "h", "l", "c", "v"].includes(key)) return `candles[${i}] has unexpected field: ${key}`;
     for (const key of ["o", "h", "l", "c"]) {
       if (!isFiniteNumber(bar[key])) return `candles[${i}].${key} must be a finite number`;
-      if (bar[key] <= 0 || bar[key] > MAX_PRICE) return `candles[${i}].${key} must be above 0 and at most ${MAX_PRICE}`;
+      if (bar[key] < MIN_PRICE || bar[key] > MAX_PRICE) return `candles[${i}].${key} must be from ${MIN_PRICE} to ${MAX_PRICE}`;
     }
     if (bar.v !== undefined && (!isFiniteNumber(bar.v) || bar.v < 0 || bar.v > MAX_PRICE)) return `candles[${i}].v must be a non-negative finite number up to ${MAX_PRICE}`;
     if (bar.h < Math.max(bar.o, bar.c, bar.l) || bar.l > Math.min(bar.o, bar.c, bar.h)) return `candles[${i}] high/low do not bound open/close`;
@@ -135,6 +149,11 @@ function integerInRange(value, min, max) {
   return Number.isInteger(value) && value >= min && value <= max;
 }
 
+// An option that is present must be a valid value; explicit null is not "omitted".
+function option(args, key, fallback) {
+  return args[key] === undefined ? fallback : args[key];
+}
+
 export function validateMarketArguments(tool, args) {
   if (!tool || !isMarketTool(tool.name)) return "unknown market tool";
   if (!args || typeof args !== "object" || Array.isArray(args)) return "arguments must be an object";
@@ -147,18 +166,18 @@ export function validateMarketArguments(tool, args) {
   const bars = args.candles.length;
 
   if (tool.name === "market.ma.compute") {
-    const period = args.period ?? 20;
+    const period = option(args, "period", 20);
     if (!integerInRange(period, 2, 500)) return "period must be an integer from 2 to 500";
     if (args.kind !== undefined && !["sma", "ema"].includes(args.kind)) return "kind must be sma or ema";
     if (period > bars) return "period cannot exceed the number of bars";
   }
   if (tool.name === "market.momentum.compute") {
-    const period = args.period ?? 14;
+    const period = option(args, "period", 14);
     if (!integerInRange(period, 2, 200)) return "period must be an integer from 2 to 200";
     if (period >= bars) return "momentum needs more bars than the period";
   }
   if (tool.name === "market.support_resistance.detect") {
-    const lookback = args.lookback ?? 2;
+    const lookback = option(args, "lookback", 2);
     if (!integerInRange(lookback, 1, 50)) return "lookback must be an integer from 1 to 50";
     if (args.tolerancePct !== undefined && (!isFiniteNumber(args.tolerancePct) || args.tolerancePct <= 0 || args.tolerancePct > 10)) return "tolerancePct must be a number above 0 and up to 10";
     if (args.maxLevels !== undefined && !integerInRange(args.maxLevels, 1, 20)) return "maxLevels must be an integer from 1 to 20";
@@ -173,15 +192,20 @@ function round(value, significant = 12) {
   return Number(value.toPrecision(significant));
 }
 
+// Each window is summed afresh, so a large price leaving the window cannot wipe out
+// the smaller prices still in it (at most 1,000 bars x 500 period).
 export function simpleMovingAverage(values, period) {
   const out = new Array(values.length).fill(null);
-  let sum = 0;
-  for (let i = 0; i < values.length; i += 1) {
-    sum += values[i];
-    if (i >= period) sum -= values[i - period];
-    if (i >= period - 1) out[i] = sum / period;
+  for (let i = period - 1; i < values.length; i += 1) {
+    let sum = 0;
+    for (let j = i - period + 1; j <= i; j += 1) sum += values[j];
+    out[i] = sum / period;
   }
   return out;
+}
+
+function compare(a, b) {
+  return a > b ? 1 : a < b ? -1 : 0;
 }
 
 export function exponentialMovingAverage(values, period) {
@@ -283,29 +307,30 @@ export function runMarketTool(name, args) {
   const closes = candles.map((bar) => bar.c);
 
   if (name === "market.ma.compute") {
-    const period = args.period ?? 20;
-    const kind = args.kind ?? "sma";
+    const period = option(args, "period", 20);
+    const kind = option(args, "kind", "sma");
     const series = kind === "ema" ? exponentialMovingAverage(closes, period) : simpleMovingAverage(closes, period);
-    const latest = series[series.length - 1];
+    const latest = round(series[series.length - 1]);
     const lastClose = closes[closes.length - 1];
+    const cmp = latest === null ? null : compare(round(lastClose), latest);
     return evidence(name, args, {
       indicator: kind.toUpperCase(),
       period,
-      latest: round(latest),
+      latest,
       lastClose,
-      closeVsAverage: latest === null ? null : lastClose > latest ? "above" : lastClose < latest ? "below" : "equal",
+      closeVsAverage: cmp === null ? null : cmp > 0 ? "above" : cmp < 0 ? "below" : "equal",
       series: series.map((value, i) => ({ t: candles[i].t, value: round(value) }))
     });
   }
 
   if (name === "market.momentum.compute") {
-    const period = args.period ?? 14;
+    const period = option(args, "period", 14);
     const rsi = wilderRsi(closes, period);
     const roc = closes.map((value, i) => (i >= period && closes[i - period] !== 0 ? ((value - closes[i - period]) / closes[i - period]) * 100 : null));
-    const latestRsi = rsi[rsi.length - 1];
+    const latestRsi = round(rsi[rsi.length - 1], 8);
     return evidence(name, args, {
       period,
-      rsi: { latest: round(latestRsi, 8), zone: latestRsi === null ? null : latestRsi >= 70 ? "overbought" : latestRsi <= 30 ? "oversold" : "neutral", method: "Wilder smoothing" },
+      rsi: { latest: latestRsi, zone: latestRsi === null ? null : latestRsi >= 70 ? "overbought" : latestRsi <= 30 ? "oversold" : "neutral", method: "Wilder smoothing" },
       rateOfChangePct: { latest: round(roc[roc.length - 1]) },
       series: candles.map((bar, i) => ({ t: bar.t, rsi: round(rsi[i], 8), rocPct: round(roc[i]) }))
     });
@@ -314,11 +339,12 @@ export function runMarketTool(name, args) {
   if (name === "market.heikin_ashi.transform") {
     const raw = heikinAshi(candles);
     const bars = raw.map((bar) => ({ t: bar.t, o: round(bar.o), h: round(bar.h), l: round(bar.l), c: round(bar.c) }));
-    const last = raw[raw.length - 1];
+    // Direction and streak come from the returned bars, so they always agree with them.
+    const dir = (bar) => (bar.c > bar.o ? "up" : bar.c < bar.o ? "down" : "flat");
+    const direction = dir(bars[bars.length - 1]);
     let streak = 0;
-    const direction = last.c > last.o ? "up" : last.c < last.o ? "down" : "flat";
-    for (let i = raw.length - 1; i >= 0; i -= 1) {
-      const d = raw[i].c > raw[i].o ? "up" : raw[i].c < raw[i].o ? "down" : "flat";
+    for (let i = bars.length - 1; i >= 0; i -= 1) {
+      const d = dir(bars[i]);
       if (d !== direction) break;
       streak += 1;
     }
@@ -326,16 +352,17 @@ export function runMarketTool(name, args) {
   }
 
   if (name === "market.support_resistance.detect") {
-    const lookback = args.lookback ?? 2;
+    const lookback = option(args, "lookback", 2);
     const tolerancePct = args.tolerancePct ?? 0.5;
     const maxLevels = args.maxLevels ?? 6;
     const lastClose = closes[closes.length - 1];
+    const roundedClose = round(lastClose);
     const pivots = swingPivots(candles, lookback);
     const levels = clusterLevels(pivots, tolerancePct)
       .map((cluster) => ({
         price: round(cluster.price),
         touches: cluster.members.length,
-        role: cluster.price < lastClose ? "support" : cluster.price > lastClose ? "resistance" : "at_price",
+        role: ((p) => (p < roundedClose ? "support" : p > roundedClose ? "resistance" : "at_price"))(round(cluster.price)),
         lastTouch: cluster.members.reduce((a, b) => (b.index > a.index ? b : a)).t,
         pivotTypes: [...new Set(cluster.members.map((m) => m.type))].sort()
       }))

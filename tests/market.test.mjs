@@ -120,9 +120,10 @@ test('rejects malformed or oversized input', () => {
   assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], h: ok[0].c - 0.5 }, ok[1]] }), /high\/low/);
   assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], c: Number.NaN }, ok[1]] }), /finite/);
   assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], x: 1 }, ok[1]] }), /unexpected field/);
-  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: 0, h: 1, l: 0, c: 1 }, ok[1]] }), /above 0/);
-  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: -5, h: -4, l: -6, c: -5 }, ok[1]] }), /above 0/);
-  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: 1e300, h: 1e300, l: 1e300, c: 1e300 }, ok[1]] }), /at most/);
+  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: 0, h: 1, l: 0, c: 1 }, ok[1]] }), /must be from 1e-15/);
+  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: -5, h: -4, l: -6, c: -5 }, ok[1]] }), /must be from 1e-15/);
+  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: 1e300, h: 1e300, l: 1e300, c: 1e300 }, ok[1]] }), /must be from 1e-15/);
+  assert.match(validateMarketArguments(ma, { candles: [{ t: 1, o: 1e-310, h: 1, l: 1e-310, c: 1 }, ok[1]] }), /must be from 1e-15/);
   assert.match(validateMarketArguments(ma, { candles: [{ ...ok[0], t: 'Jan 1 2024' }, ok[1]] }), /ISO-8601/);
   assert.equal(validateMarketArguments(ma, { candles: [{ ...ok[0], t: '2025-12-31T00:00:00Z' }, { ...ok[1], t: '2026-01-01' }, { ...ok[2], t: '2026-01-02T00:00:00.000+00:00' }], period: 2 }), null);
   assert.match(validateMarketArguments(ma, { candles: ok, period: 6 }), /cannot exceed/);
@@ -130,6 +131,48 @@ test('rejects malformed or oversized input', () => {
   assert.match(validateMarketArguments(tool('market.momentum.compute'), { candles: ok, period: 5 }), /more bars/);
   assert.match(validateMarketArguments(tool('market.support_resistance.detect'), { candles: ok, lookback: 3 }), /2 x lookback/);
   assert.match(validateMarketArguments(tool('market.support_resistance.detect'), { candles: ok, tolerancePct: 0 }), /tolerancePct/);
+});
+
+test('rejects impossible dates, offset-free times and explicit null options', () => {
+  const ma = tool('market.ma.compute');
+  const ok = bars([1, 2, 3]);
+  const at = (t) => ({ candles: [{ ...ok[0], t }, { ...ok[1], t: '2030-01-01T00:00:00Z' }], period: 2 });
+  for (const t of ['2026-02-29T00:00:00Z', '2026-02-30', '2026-04-31', '2026-13-01', '2026-01-01T24:00:00Z', '2026-01-01T00:60Z', '2026-01-01T00:00:00+24:00', '2026-01-01T00:00:00']) {
+    assert.match(validateMarketArguments(ma, at(t)), /ISO-8601/, t);
+  }
+  for (const t of ['2024-02-29', '2024-02-29T23:59:59Z', '2026-06-30T12:00:00.5-07:00']) {
+    assert.equal(validateMarketArguments(ma, at(t)), null, t);
+  }
+  assert.match(validateMarketArguments(ma, { candles: ok, period: null }), /period must be/);
+  assert.match(validateMarketArguments(tool('market.support_resistance.detect'), { candles: bars([1, 2, 3, 4, 5]), lookback: null }), /lookback must be/);
+});
+
+test('SMA keeps small prices after a large price leaves the window', () => {
+  assert.deepEqual(simpleMovingAverage([1e15, 0.01, 0.01, 0.01], 2).slice(2), [0.01, 0.01]);
+  const sma = simpleMovingAverage([1e8, 1e-11, 2e-11, 3e-11], 2);
+  assert.ok(Math.abs(sma[2] - 1.5e-11) < 1e-24);
+  assert.ok(Math.abs(sma[3] - 2.5e-11) < 1e-24);
+  const flat = [1e15, 0.01, 0.01].map((c, i) => ({ t: i + 1, o: c, h: c, l: c, c }));
+  assert.equal(runMarketTool('market.ma.compute', { candles: flat, period: 2 }).observation.closeVsAverage, 'equal');
+});
+
+test('labels agree with the rounded values that are returned', () => {
+  const flat = [0.1, 0.1, 0.1].map((c, i) => ({ t: i + 1, o: c, h: c, l: c, c }));
+  for (const kind of ['sma', 'ema']) {
+    const ev = runMarketTool('market.ma.compute', { candles: flat, period: 3, kind });
+    assert.equal(ev.observation.latest, 0.1);
+    assert.equal(ev.observation.closeVsAverage, 'equal', kind);
+  }
+  const rsi = runMarketTool('market.momentum.compute', { candles: [3.01, 3.08, 3.05].map((c, i) => ({ t: i + 1, o: c, h: c, l: c, c })), period: 2 });
+  if (rsi.observation.rsi.latest >= 70) assert.equal(rsi.observation.rsi.zone, 'overbought');
+  const same = [0, 1].map((i) => ({ t: i + 1, o: 0.03, h: 0.04, l: 0.02, c: 0.03 }));
+  const ha = runMarketTool('market.heikin_ashi.transform', { candles: same });
+  const last = ha.observation.bars.at(-1);
+  assert.equal(ha.observation.latestDirection, last.c > last.o ? 'up' : last.c < last.o ? 'down' : 'flat');
+  for (const level of runMarketTool('market.support_resistance.detect', { candles: bars([5, 3, 5, 3, 5, 3, 5]), lookback: 1 }).observation.levels) {
+    const close = 5;
+    assert.equal(level.role, level.price < close ? 'support' : level.price > close ? 'resistance' : 'at_price');
+  }
 });
 
 test('manifest and MCP routing include the market tools', () => {
@@ -166,6 +209,29 @@ test('tools/call market.ma.compute over /mcp returns evidence and a receipt', as
   assert.equal(ev.observation.latest, 4);
   assert.equal(ev.executable, false);
   assert.ok(body.result._meta.receiptId);
+});
+
+test('market receipts record the market capability version', async () => {
+  const binds = [];
+  const stmt = (sql) => ({
+    bind(...args) { binds.push({ sql, args }); return this; },
+    run: async () => ({ success: true }),
+    all: async () => ({ results: [] }),
+    first: async () => null,
+    raw: async () => []
+  });
+  const DB = { prepare: stmt, batch: async (list) => list.map(() => ({ success: true })), exec: async () => ({}) };
+  const res = await worker.fetch(new Request('https://agent-mcp.test/mcp', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'market.ma.compute', arguments: { candles: bars([1, 2, 3]), period: 2 } } })
+  }), { ...env, DB }, { waitUntil() {} });
+  const body = await res.json();
+  assert.equal(body.result.isError, false);
+  const insert = binds.find((b) => b.sql.startsWith('INSERT INTO execution_receipts'));
+  assert.ok(insert, 'receipt insert ran');
+  assert.equal(insert.args[2], 'market.ma.compute');
+  assert.equal(insert.args[3], body.result.structuredContent.marketEvidence.capability.version);
 });
 
 test('tools/call rejects bad market arguments with -32602', async () => {

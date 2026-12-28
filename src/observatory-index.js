@@ -218,6 +218,7 @@ async function executeExtendedTool(name, args, env, requestId, identity) {
   const receipt = await writeReceipt(env, {
     requestId,
     toolName: name,
+    toolVersion: rawOutput.marketEvidence?.capability?.version,
     actorType: identity.actorType,
     actorIdHash: identity.actorIdHash,
     input: args,
@@ -356,7 +357,7 @@ async function writeReceipt(env, data) {
       receipt.id,
       data.requestId,
       data.toolName,
-      "1.0.0",
+      data.toolVersion || "1.0.0",
       data.actorType,
       data.actorIdHash,
       "ALLOW_READ_ONLY",
